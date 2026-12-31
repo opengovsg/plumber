@@ -78,7 +78,8 @@ router.post(
 
     logger.info('Admin whitelisted emails from suppression list', {
       event: 'admin-email-suppression-whitelist',
-      adminEmail: req.context?.currentUser?.email ?? 'unknown',
+      adminEmail: req.context?.adminEmail ?? 'unknown',
+      targetUserEmail: req.context?.currentUser?.email ?? null,
       requested: emails,
       whitelisted,
     })

@@ -34,6 +34,7 @@ describe('GraphQL Authentication', () => {
     it('parses admin token if available', async () => {
       mocks.parseAdminToken.mockReturnValueOnce({
         userEmail: 'test@plumber.local',
+        adminEmail: 'admin@open.gov.sg',
       })
       mocks.getAdminTokenUser.mockResolvedValueOnce(
         User.fromJson({ id: 'test-user-id' }, { skipValidation: true }),
@@ -46,6 +47,39 @@ describe('GraphQL Authentication', () => {
       expect(mocks.parseAdminToken).toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).toHaveBeenCalled()
       expect(result.currentUser!.id).toStrictEqual('test-user-id')
+      expect(result.adminEmail).toBe('admin@open.gov.sg')
+      expect(res.locals.requestLogUserId).toBe('test-user-id')
+      expect(res.locals.requestLogAdminEmail).toBe('admin@open.gov.sg')
+    })
+
+    it('logs the acting admin even when the target user does not exist', async () => {
+      mocks.parseAdminToken.mockReturnValueOnce({
+        userEmail: 'missing@plumber.local',
+        adminEmail: 'admin@open.gov.sg',
+      })
+      mocks.getAdminTokenUser.mockRejectedValueOnce(new Error('not found'))
+      const res = buildExpressResponse()
+      res.req.headers = { 'x-plumber-admin-token': 'test-token' }
+
+      await expect(
+        setCurrentUserContext({ req: res.req, res }),
+      ).rejects.toThrow('not found')
+      expect(res.locals.requestLogAdminEmail).toBe('admin@open.gov.sg')
+    })
+
+    it('logs an unknown acting admin for a token without one', async () => {
+      mocks.parseAdminToken.mockReturnValueOnce({
+        userEmail: null,
+        adminEmail: null,
+      })
+      mocks.getAdminTokenUser.mockResolvedValueOnce(null)
+      const res = buildExpressResponse()
+      res.req.headers = { 'x-plumber-admin-token': 'test-token' }
+
+      const result = await setCurrentUserContext({ req: res.req, res })
+
+      expect(result.adminEmail).toBeNull()
+      expect(res.locals.requestLogAdminEmail).toBe('unknown')
     })
 
     it('does not invoke admin-related functions if admin header not set', async () => {

@@ -33,9 +33,15 @@ const ApolloServerPluginUserTracer =
         ? 'true'
         : 'false'
 
-      tracer.scope().active()?.addTags({
-        isAdminOperation,
-      })
+      tracer
+        .scope()
+        .active()
+        ?.addTags({
+          isAdminOperation,
+          ...(requestContext.contextValue?.isAdminOperation === true && {
+            adminEmail: requestContext.contextValue.adminEmail ?? 'unknown',
+          }),
+        })
 
       const currentUser = requestContext.contextValue?.currentUser
 

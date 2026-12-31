@@ -279,28 +279,43 @@ export const updateLastLogin = async (id: string) => {
 // Admin tokens are more sensitive so we set a low max age of 5 min
 const ADMIN_TOKEN_MAX_AGE_SEC = 5 * 60
 
-export interface AdminToken {
-  userEmail?: string | null
-}
+const adminTokenSchema = z
+  .object({
+    userEmail: z.string().nullish(),
+    // Optional until every admin token issuer sends it.
+    adminEmail: z.email().optional(),
+  })
+  .transform(({ userEmail, adminEmail }) => ({
+    userEmail,
+    adminEmail: adminEmail ?? null,
+  }))
+
+export type AdminToken = z.infer<typeof adminTokenSchema>
 
 export const parseAdminToken = (token: string): AdminToken | null => {
+  let payload: unknown
+
   try {
     // NOTE: we use a different key to prevent a vuln where an end user can send
     // their auth cookie in the `x-plumber-admin-token` header value to gain
     // admin access.
-    return jwt.verify(token, appConfig.adminJwtSecretKey, {
+    payload = jwt.verify(token, appConfig.adminJwtSecretKey, {
       maxAge: ADMIN_TOKEN_MAX_AGE_SEC,
-    }) as AdminToken
+    })
   } catch {
     // The header is attacker-controlled, and parsing can throw non-JWT errors
     // (e.g. a SyntaxError for a non-JSON payload).
     return null
   }
+
+  const result = adminTokenSchema.safeParse(payload)
+
+  return result.success ? result.data : null
 }
 
 export const getAdminTokenUser = async ({
   userEmail,
-}: AdminToken): Promise<User | null> => {
+}: Pick<AdminToken, 'userEmail'>): Promise<User | null> => {
   // Some admin operations may be run in user-less context so userEmail can be
   // null.
   if (!userEmail) {
