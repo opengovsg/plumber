@@ -5,6 +5,7 @@ import { UserFacingError } from '@/errors/user-facing-error'
 import createStep from '@/graphql/mutations/create-step'
 import duplicateBranch from '@/graphql/mutations/duplicate-branch'
 import executeStep from '@/graphql/mutations/execute-step'
+import updateStep from '@/graphql/mutations/update-step'
 import { getAiChatErrorMessage } from '@/helpers/ai/get-ai-chat-error-message'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
@@ -177,6 +178,89 @@ describe('Tiles step access', () => {
     })
   })
 
+  describe('updateStep', () => {
+    let tilesStep: Step
+
+    const saveTile = (tableId: string) =>
+      updateStep(
+        {},
+        {
+          input: {
+            id: tilesStep.id,
+            flow: flowInput(),
+            connection: {},
+            ...tilesStepInput(tableId),
+          },
+        },
+        context,
+      )
+
+    beforeEach(async () => {
+      tilesStep = await flow.$relatedQuery('steps').insertAndFetch({
+        ...tilesStepInput(sharedTile.id),
+        type: 'action',
+        position: 3,
+      })
+    })
+
+    it.each([
+      ['has no role on', undefined],
+      ['only views', 'viewer'],
+    ] as const)(
+      'rejects a Tile the editor %s and keeps the old Tile',
+      async (_, role) => {
+        if (role) {
+          await TableCollaborator.query().insert({
+            userId: editor.id,
+            tableId: ownerOnlyTile.id,
+            role,
+          })
+        }
+
+        const rolesOnTile = () =>
+          TableCollaborator.query()
+            .select('user_id', 'role')
+            .where({ table_id: ownerOnlyTile.id })
+            .orderBy('user_id')
+
+        const rolesBefore = await rolesOnTile()
+
+        await expect(saveTile(ownerOnlyTile.id)).rejects.toThrow(ForbiddenError)
+
+        expect((await tilesStep.$query()).parameters).toStrictEqual({
+          tableId: sharedTile.id,
+        })
+        expect(await rolesOnTile()).toStrictEqual(rolesBefore)
+      },
+    )
+
+    it('accepts a Tile the editor edits but does not own', async () => {
+      await TableCollaborator.query().insert({
+        userId: editor.id,
+        tableId: ownerOnlyTile.id,
+        role: 'editor',
+      })
+
+      await saveTile(ownerOnlyTile.id)
+
+      expect((await tilesStep.$query()).parameters).toStrictEqual({
+        tableId: ownerOnlyTile.id,
+      })
+    })
+
+    it('accepts a Tile the editor owns', async () => {
+      const editorTile = await editor
+        .$relatedQuery('tables')
+        .insert({ name: 'Editor owned', role: 'owner', db: 'pg' })
+
+      await saveTile(editorTile.id)
+
+      expect((await tilesStep.$query()).parameters).toStrictEqual({
+        tableId: editorTile.id,
+      })
+    })
+  })
+
   describe('MCP update_step_parameters', () => {
     let tilesStep: Step
 
@@ -264,6 +348,22 @@ describe('Tiles step access', () => {
 
       expect(await ExecutionStep.query().findById(ownerResult.id)).toBeDefined()
       expect(await rowCount(ownerOnlyTile.id)).toBe(1)
+    })
+
+    it('rejects a user who only views the Tile', async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+      await TableCollaborator.query().insert({
+        userId: editor.id,
+        tableId: ownerOnlyTile.id,
+        role: 'viewer',
+      })
+
+      await expect(runAs(editor, step.id)).rejects.toThrow(ForbiddenError)
+      await expect(executeStepService(editor, step.id)).rejects.toThrow(
+        UserFacingError,
+      )
+
+      expect(await rowCount(ownerOnlyTile.id)).toBe(0)
     })
 
     it("rejects the editor in the AI Builder and keeps the owner's test result", async () => {

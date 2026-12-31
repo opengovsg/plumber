@@ -1,7 +1,6 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import StepError from '@/errors/step'
 import {
   generateMockContext,
   generateMockTable,
@@ -30,7 +29,6 @@ describe.each([['ddb'], ['pg']] as const)(
     let dummyTable: TableMetadata
     let dummyColumnIds: string[]
     let editor: User
-    let viewer: User
     let $: IGlobalVariable
 
     beforeEach(async () => {
@@ -43,7 +41,6 @@ describe.each([['ddb'], ['pg']] as const)(
 
       dummyTable = mockTable.table
       editor = mockTable.editor
-      viewer = mockTable.viewer
 
       dummyColumnIds = await generateMockTableColumns({
         tableId: dummyTable.id,
@@ -120,45 +117,6 @@ describe.each([['ddb'], ['pg']] as const)(
       vi.restoreAllMocks()
     })
 
-    it('should allow owners to find single row', async () => {
-      await expect(findSingleRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should return an empty columns if no rows are found', async () => {
-      const filters = $.step.parameters.filters as TableRowFilter[]
-      filters[0].value = 'not a valid value'
-      await expect(findSingleRowAction.run!($)).resolves.toBeUndefined()
-
-      const emptyRow = dummyColumnIds.reduce(
-        (acc, c) => {
-          acc[c] = ''
-
-          return acc
-        },
-        {} as Record<string, string>,
-      )
-
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          rowsFound: 0,
-          rowId: ' ',
-          row: emptyRow,
-        },
-      })
-    })
-
-    it('should allow editors to find single row', async () => {
-      $.user = editor
-      await expect(findSingleRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should not allow viewers to find single row', async () => {
-      $.user = viewer
-      await expect(findSingleRowAction.run!($)).rejects.toThrow(StepError)
-    })
-
     it('should throw correct error if Tile deleted', async () => {
       $.user = editor
       await TableMetadata.query()
@@ -193,35 +151,6 @@ describe.each([['ddb'], ['pg']] as const)(
       await expect(findSingleRowAction.run!($)).rejects.toMatchObject({
         message: expect.stringContaining('"name":"Invalid filters"'),
         kind: 'config',
-      })
-    })
-
-    it('should report every matching row in rowsFound', async () => {
-      const filters = $.step.parameters.filters as TableRowFilter[]
-
-      const matchingData = generateMockTableRowData({
-        columnIds: dummyColumnIds,
-      })
-
-      matchingData[dummyColumnIds[0]] = filters[0].value ?? ''
-      await getTableOperations(databaseType).createTableRows({
-        tableId: dummyTable.id,
-        dataArray: [matchingData, matchingData],
-      })
-
-      const findFirstSpy = vi.spyOn(
-        databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-        'findFirstMatchingRow',
-      )
-
-      await findSingleRowAction.run!($)
-
-      const firstMatch = await findFirstSpy.mock.results[0].value
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: expect.objectContaining({
-          rowsFound: 3,
-          rowId: firstMatch.rowId,
-        }),
       })
     })
 

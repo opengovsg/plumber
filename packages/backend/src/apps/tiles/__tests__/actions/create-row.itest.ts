@@ -1,7 +1,6 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import StepError from '@/errors/step'
 import {
   generateMockContext,
   generateMockTable,
@@ -23,7 +22,6 @@ describe.each([['ddb'], ['pg']] as const)(
     let dummyTable: TableMetadata
     let dummyColumnIds: string[]
     let editor: User
-    let viewer: User
     let $: IGlobalVariable
 
     beforeEach(async () => {
@@ -36,7 +34,6 @@ describe.each([['ddb'], ['pg']] as const)(
 
       dummyTable = mockTable.table
       editor = mockTable.editor
-      viewer = mockTable.viewer
 
       dummyColumnIds = await generateMockTableColumns({
         tableId: dummyTable.id,
@@ -72,22 +69,6 @@ describe.each([['ddb'], ['pg']] as const)(
         },
         setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
-    })
-
-    it('should allow owners to create row', async () => {
-      await expect(createRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should allow editors to create row', async () => {
-      $.user = editor
-      await expect(createRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should not allow viewers to create row', async () => {
-      $.user = viewer
-      await expect(createRowAction.run!($)).rejects.toThrow(StepError)
     })
 
     it('should throw correct error if Tile deleted', async () => {
