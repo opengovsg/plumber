@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { USE_CUSTOM_API_QUEUE_FLAG } from '@/config/flags'
 import { CUSTOM_API_FLOW_CONCURRENCY } from '@/config/workers'
 import RetriableError from '@/errors/retriable-error'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
@@ -10,7 +9,6 @@ import {
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
-import { resetLdFlags, setLdFlag } from '@/test/launch-darkly-flags'
 import { server } from '@/test/msw/server'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
@@ -44,7 +42,6 @@ describe('custom-api queue', () => {
   })
 
   afterEach(async () => {
-    await resetLdFlags()
     await flushQueue(queue, worker)
     await flushQueue(mainActionQueue, mainActionWorker)
     await restoreWorker(worker, originalWorkerState)
@@ -55,52 +52,44 @@ describe('custom-api queue', () => {
     await pauseActionWorkers()
   })
 
-  it.each([
-    { flag: true, queueName: queue.name },
-    { flag: false, queueName: mainActionQueue.name },
-  ])(
-    'runs a custom-api job on $queueName when the flag is $flag',
-    async ({ flag, queueName }) => {
-      await setLdFlag(USE_CUSTOM_API_QUEUE_FLAG, flag)
-      server.use(
-        http.get(`${CUSTOM_API_ORIGIN}/ok`, () =>
-          HttpResponse.json({ ok: true }),
-        ),
-      )
-      const [run] = await createCustomApiRuns('/ok')
-      const jobCompleted = makeSignal<string>()
+  it('runs a custom-api job on the custom-api queue', async () => {
+    server.use(
+      http.get(`${CUSTOM_API_ORIGIN}/ok`, () =>
+        HttpResponse.json({ ok: true }),
+      ),
+    )
+    const [run] = await createCustomApiRuns('/ok')
+    const jobCompleted = makeSignal<string>()
 
-      const onCompleted = (job: { queueName: string; data: typeof run }) => {
-        if (job.data.executionId === run.executionId) {
-          jobCompleted.resolve(job.queueName)
-        }
+    const onCompleted = (job: { queueName: string; data: typeof run }) => {
+      if (job.data.executionId === run.executionId) {
+        jobCompleted.resolve(job.queueName)
       }
+    }
 
-      worker.on('completed', onCompleted)
-      mainActionWorker.on('completed', onCompleted)
+    worker.on('completed', onCompleted)
+    mainActionWorker.on('completed', onCompleted)
 
-      try {
-        await enqueueActionJob({
-          appKey: 'custom-api',
-          actionKey: 'httpRequest',
-          jobName: `${run.executionId}-${run.stepId}`,
-          jobData: run,
-          jobOptions: DEFAULT_JOB_OPTIONS,
-        })
+    try {
+      await enqueueActionJob({
+        appKey: 'custom-api',
+        actionKey: 'httpRequest',
+        jobName: `${run.executionId}-${run.stepId}`,
+        jobData: run,
+        jobOptions: DEFAULT_JOB_OPTIONS,
+      })
 
-        await expect(jobCompleted.promise).resolves.toBe(queueName)
-        await expect(getActionStatuses(run)).resolves.toStrictEqual(['success'])
-      } finally {
-        worker.off('completed', onCompleted)
-        mainActionWorker.off('completed', onCompleted)
-      }
-    },
-  )
+      await expect(jobCompleted.promise).resolves.toBe(queue.name)
+      await expect(getActionStatuses(run)).resolves.toStrictEqual(['success'])
+    } finally {
+      worker.off('completed', onCompleted)
+      mainActionWorker.off('completed', onCompleted)
+    }
+  })
 
   it(
     "runs at most 3 of one pipe's jobs at once while another pipe's job starts",
     async () => {
-      await setLdFlag(USE_CUSTOM_API_QUEUE_FLAG, true)
       await expect(
         measurePerPipeConcurrency({
           worker,
@@ -113,7 +102,6 @@ describe('custom-api queue', () => {
   )
 
   it('delays only the job, not its group, on a 504', async () => {
-    await setLdFlag(USE_CUSTOM_API_QUEUE_FLAG, true)
     server.use(
       http.get(
         `${CUSTOM_API_ORIGIN}/gateway-timeout`,
