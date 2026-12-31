@@ -14,7 +14,7 @@ import flowQueue from '@/queues/flow'
 import { updateFlowStatusService } from '@/services/flow/update-flow-status'
 import type Context from '@/types/express/context'
 
-async function countLockWaiters(): Promise<number> {
+const countLockWaiters = async (): Promise<number> => {
   const { rows } = await Flow.knex().raw<{ rows: { count: number }[] }>(
     `SELECT count(*)::int AS count FROM pg_stat_activity
      WHERE datname = current_database() AND wait_event_type = 'Lock'`,
@@ -22,10 +22,10 @@ async function countLockWaiters(): Promise<number> {
   return rows[0].count
 }
 
-async function waitUntil(
+const waitUntil = async (
   condition: () => Promise<boolean>,
   description: string,
-): Promise<void> {
+): Promise<void> => {
   for (let attempt = 0; attempt < 120; attempt++) {
     if (await condition()) {
       return

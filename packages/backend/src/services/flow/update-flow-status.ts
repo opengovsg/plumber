@@ -144,7 +144,8 @@ export const updateFlowStatusService = async ({
     const steps = await Step.query(trx)
       .where('flow_id', flow.id)
       .orderBy('position', 'asc')
-    // Returns steps that match the version read under the lock.
+    // GraphQL clients would otherwise cache the caller's older steps under the
+    // new `updatedAt`.
     if (flow.steps) {
       flow.steps = steps
     }
