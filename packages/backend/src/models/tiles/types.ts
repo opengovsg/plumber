@@ -70,6 +70,8 @@ export interface TableOperations {
     tableId: string
     filters?: TableRowFilter[]
     order?: 'asc' | 'desc'
+    /** DynamoDB ignores this. See getTableRows. */
+    orderByCreatedAt?: boolean
     scanLimit?: number
   }): Promise<FirstMatchingRow | null>
   getTableRows(params: {
@@ -77,6 +79,11 @@ export interface TableOperations {
     columnIds?: string[]
     filters?: TableRowFilter[]
     order?: 'asc' | 'desc'
+    /**
+     * Tiles migrated from DynamoDB keep random UUID row IDs, so rowId order would shuffle them.
+     * DynamoDB ignores this.
+     */
+    orderByCreatedAt?: boolean
     stringifiedCursor?: string | typeof DYNAMODB_DEFAULT_PAGINATION_CURSOR
     scanLimit?: number
     maxRows?: number

@@ -296,25 +296,35 @@ const addFiltersToQuery = (
   }
 }
 
+const rowOrder = (order: 'asc' | 'desc', orderByCreatedAt: boolean) =>
+  orderByCreatedAt
+    ? [
+        { column: 'createdAt', order },
+        { column: 'rowId', order },
+      ]
+    : [{ column: 'rowId', order }]
+
 export const findFirstMatchingRow = async ({
   tableId,
   filters,
   order = 'asc',
+  orderByCreatedAt = false,
   scanLimit,
 }: {
   tableId: string
   filters?: TableRowFilter[]
   order?: 'asc' | 'desc'
+  orderByCreatedAt?: boolean
   scanLimit?: number
 }): Promise<FirstMatchingRow | null> => {
-  const matches = tilesClient(tableId).select('rowId')
+  const matches = tilesClient(tableId).select('rowId', 'createdAt')
 
   if (filters) {
     addFiltersToQuery(matches, filters)
   }
 
   if (scanLimit) {
-    matches.orderBy('rowId', order).limit(scanLimit)
+    matches.orderBy(rowOrder(order, orderByCreatedAt)).limit(scanLimit)
   }
 
   try {
@@ -325,7 +335,7 @@ export const findFirstMatchingRow = async ({
         'rowId',
         tilesClient.raw('count(*) over () as ??', ['matchCount']),
       )
-      .orderBy('rowId', order)
+      .orderBy(rowOrder(order, orderByCreatedAt))
       .first()
 
     if (!row) {
@@ -344,6 +354,7 @@ export const getTableRows = async ({
   columnIds,
   filters,
   order = 'asc',
+  orderByCreatedAt = false,
   scanLimit,
   maxRows,
   stringifiedCursor,
@@ -352,6 +363,7 @@ export const getTableRows = async ({
   columnIds?: string[]
   filters?: TableRowFilter[]
   order?: 'asc' | 'desc'
+  orderByCreatedAt?: boolean
   /**
    * Optional limit on the total number of rows scanned.
    */
@@ -389,8 +401,7 @@ export const getTableRows = async ({
 
   try {
     const tableRows = []
-    const stream = query.orderBy('rowId', order).stream()
-
+    const stream = query.orderBy(rowOrder(order, orderByCreatedAt)).stream()
     for await (const row of stream) {
       const { rowId, ...rest } = row
       tableRows.push({ rowId, data: rest })
