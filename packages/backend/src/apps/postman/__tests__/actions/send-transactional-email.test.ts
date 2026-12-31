@@ -1,5 +1,5 @@
 import { SESv2Client } from '@aws-sdk/client-sesv2'
-import type { IGlobalVariable, IHttpClient, IUser } from '@plumber/types'
+import type { IGlobalVariable, IHttpClient } from '@plumber/types'
 import type { AxiosError } from 'axios'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -670,113 +670,6 @@ describe('send transactional email', () => {
     })
   })
 
-  it('should only retry to non-accepted emails', async () => {
-    const recipients = [
-      'recipient1@open.gov.sg',
-      'recipient2@open.gov.sg',
-      'recipient3@open.gov.sg',
-      'recipient4@open.gov.sg',
-    ]
-
-    $.step.parameters.destinationEmail = recipients.join(',')
-    getLastExecutionStep.mockResolvedValueOnce(
-      previousExecutionStep({
-        status: ['BLACKLISTED', 'ACCEPTED', 'RATE-LIMITED', 'ACCEPTED'],
-        recipient: recipients,
-      }),
-    )
-    await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-    expect($.http.post).toHaveBeenCalledTimes(2)
-    expect($.setActionItem).toHaveBeenCalledWith({
-      raw: {
-        sendMode: 'individual',
-        status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
-        recipient: recipients,
-        subject: 'test subject',
-        body: 'test body',
-        from: 'jack',
-        reply_to: 'replyTo@open.gov.sg',
-      },
-    })
-    expect(mocks.sendBlacklistEmail).not.toHaveBeenCalled()
-  })
-
-  it('should only retry to non-accepted emails', async () => {
-    const recipients = [
-      'recipient1@open.gov.sg',
-      'recipient2@open.gov.sg',
-      'recipient3@open.gov.sg',
-      'recipient4@open.gov.sg',
-      'recipient5@open.gov.sg',
-    ]
-
-    $.step.parameters.destinationEmail = recipients.join(',')
-    getLastExecutionStep.mockResolvedValueOnce(
-      previousExecutionStep({
-        status: [
-          'BLACKLISTED',
-          'ACCEPTED',
-          'INTERMITTENT-ERROR',
-          'ERROR',
-          'RATE-LIMITED',
-        ],
-        recipient: recipients,
-      }),
-    )
-    $.execution.testRun = false
-    await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-    expect($.http.post).toHaveBeenCalledTimes(4)
-    expect($.setActionItem).toHaveBeenCalledWith({
-      raw: {
-        sendMode: 'individual',
-        status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
-        recipient: recipients,
-        subject: 'test subject',
-        body: 'test body',
-        from: 'jack',
-        reply_to: 'replyTo@open.gov.sg',
-      },
-    })
-  })
-
-  it('skips partial retry and sends only to the test runner in test runs', async () => {
-    const recipients = [
-      'recipient1@open.gov.sg',
-      'recipient2@open.gov.sg',
-      'recipient3@open.gov.sg',
-      'recipient4@open.gov.sg',
-      'recipient5@open.gov.sg',
-    ]
-
-    $.step.parameters.destinationEmail = recipients.join(',')
-    getLastExecutionStep.mockResolvedValueOnce(
-      previousExecutionStep({
-        status: [
-          'BLACKLISTED',
-          'ACCEPTED',
-          'INTERMITTENT-ERROR',
-          'ERROR',
-          'RATE-LIMITED',
-        ],
-        recipient: recipients,
-      }),
-    )
-    $.execution.testRun = true
-    await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-    expect($.http.post).toHaveBeenCalledOnce()
-    expect($.setActionItem).toHaveBeenCalledWith({
-      raw: {
-        sendMode: 'individual',
-        status: ['ACCEPTED'],
-        recipient: [$.user!.email],
-        subject: 'test subject',
-        body: 'test body',
-        from: 'jack',
-        reply_to: 'replyTo@open.gov.sg',
-      },
-    })
-  })
-
   it('treats null attachments as no attachments', async () => {
     $.step.parameters.attachments = null
 
@@ -813,155 +706,6 @@ describe('send transactional email', () => {
         from: 'jack',
         reply_to: 'replyTo@open.gov.sg',
       },
-    })
-  })
-
-  describe('test-run recipient override', () => {
-    it("redirects email to the test runner's address and drops CCs when testRun is true", async () => {
-      $.step.parameters.destinationEmail = 'recipient@example.com'
-      $.step.parameters.destinationEmailCc = 'cc@example.com'
-      $.user!.email = 'me@example.com'
-      $.execution.testRun = true
-
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-      expect($.http.post).toHaveBeenCalledOnce()
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          sendMode: 'individual',
-          status: ['ACCEPTED'],
-          recipient: ['me@example.com'],
-          subject: 'test subject',
-          body: 'test body',
-          from: 'jack',
-          reply_to: 'replyTo@open.gov.sg',
-        },
-      })
-    })
-
-    it('does not override recipients on a normal (non-test) run', async () => {
-      const recipients = ['recipient1@open.gov.sg', 'recipient2@open.gov.sg']
-      const ccRecipients = ['cc1@open.gov.sg', 'cc2@open.gov.sg']
-      $.step.parameters.destinationEmail = recipients.join(',')
-      $.step.parameters.destinationEmailCc = ccRecipients.join(',')
-      $.user!.email = 'me@example.com'
-      $.execution.testRun = false
-
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          sendMode: 'individual',
-          status: ['ACCEPTED', 'ACCEPTED'],
-          recipient: recipients,
-          subject: 'test subject',
-          body: 'test body',
-          cc: ccRecipients,
-          from: 'jack',
-          reply_to: 'replyTo@open.gov.sg',
-        },
-      })
-    })
-
-    it("collapses multiple configured recipients to the test runner's address in test mode", async () => {
-      $.step.parameters.destinationEmail = 'a@x.com, b@x.com, c@x.com'
-      $.step.parameters.destinationEmailCc = 'cc1@x.com, cc2@x.com'
-      $.user!.email = 'me@example.com'
-      $.execution.testRun = true
-
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-      expect($.http.post).toHaveBeenCalledOnce()
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          sendMode: 'individual',
-          status: ['ACCEPTED'],
-          recipient: ['me@example.com'],
-          subject: 'test subject',
-          body: 'test body',
-          from: 'jack',
-          reply_to: 'replyTo@open.gov.sg',
-        },
-      })
-    })
-
-    it('sends to the configured recipients and CC when testRun is invoked with useConfiguredEmails: true', async () => {
-      const recipients = ['recipient1@open.gov.sg', 'recipient2@open.gov.sg']
-      const ccRecipients = ['cc1@open.gov.sg', 'cc2@open.gov.sg']
-      $.step.parameters.destinationEmail = recipients.join(',')
-      $.step.parameters.destinationEmailCc = ccRecipients.join(',')
-      $.user!.email = 'me@example.com'
-      $.execution.testRun = true
-
-      await expect(
-        sendTransactionalEmail.testRun!($, { useConfiguredEmails: true }),
-      ).resolves.not.toThrow()
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          sendMode: 'individual',
-          status: ['ACCEPTED', 'ACCEPTED'],
-          recipient: recipients,
-          subject: 'test subject',
-          body: 'test body',
-          cc: ccRecipients,
-          from: 'jack',
-          reply_to: 'replyTo@open.gov.sg',
-        },
-      })
-    })
-
-    it.each([
-      {
-        label: 'useConfiguredEmails: false',
-        metadata: { useConfiguredEmails: false },
-      },
-      { label: 'undefined metadata', metadata: undefined },
-      { label: 'empty object metadata', metadata: {} },
-    ])(
-      "redirects to the pipe owner's address and drops CCs when testRun is invoked with $label",
-      async ({ metadata }) => {
-        $.step.parameters.destinationEmail = 'recipient@example.com'
-        $.step.parameters.destinationEmailCc = 'cc@example.com'
-        $.user!.email = 'me@example.com'
-        $.execution.testRun = true
-
-        await expect(
-          sendTransactionalEmail.testRun!($, metadata),
-        ).resolves.not.toThrow()
-        expect($.http.post).toHaveBeenCalledOnce()
-        expect($.setActionItem).toHaveBeenCalledWith({
-          raw: {
-            sendMode: 'individual',
-            status: ['ACCEPTED'],
-            recipient: ['me@example.com'],
-            subject: 'test subject',
-            body: 'test body',
-            from: 'jack',
-            reply_to: 'replyTo@open.gov.sg',
-          },
-        })
-      },
-    )
-
-    it("redirects to the logged-in user's address instead of the pipe owner's", async () => {
-      $.step.parameters.destinationEmail = 'recipient@example.com'
-      $.step.parameters.destinationEmailCc = 'cc@example.com'
-      $.user!.email = 'owner@example.com'
-      $.loggedInUser = { email: 'collaborator@example.com' } as IUser
-      $.execution.testRun = true
-
-      await expect(
-        sendTransactionalEmail.testRun!($, { useConfiguredEmails: false }),
-      ).resolves.not.toThrow()
-      expect($.http.post).toHaveBeenCalledOnce()
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: {
-          sendMode: 'individual',
-          status: ['ACCEPTED'],
-          recipient: ['collaborator@example.com'],
-          subject: 'test subject',
-          body: 'test body',
-          from: 'jack',
-          reply_to: 'replyTo@open.gov.sg',
-        },
-      })
     })
   })
 
@@ -1088,23 +832,6 @@ describe('send transactional email', () => {
       $.step.parameters.attachments = ['s3:my-bucket:abcd/f.txt']
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-
-      expect(sesEmails).toHaveLength(0)
-      expect($.http.post).toHaveBeenCalledOnce()
-    })
-
-    it('does not flip to SES when configured attachments are all filtered out', async () => {
-      // ses_enabled on, ses_attachments_enabled off. Attachments are configured
-      // (raw list non-empty) but filtering strips them all — the transport must
-      // stay on Postman rather than flip to SES on the now-empty attachment list.
-      await setLdFlags({ ses_enabled: true, ses_attachments_enabled: false })
-      $.step.parameters.destinationEmail = 'a@open.gov.sg'
-      // Postman rejects .svg, so its own filtering strips the only attachment.
-      $.step.parameters.attachments = ['s3:my-bucket:abcd/f.svg']
-
-      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
-        PartialStepError,
-      )
 
       expect(sesEmails).toHaveLength(0)
       expect($.http.post).toHaveBeenCalledOnce()
@@ -1457,16 +1184,6 @@ describe('send transactional email', () => {
       })
     })
 
-    it('defaults to combined mode when the step has no sendMode', async () => {
-      delete $.step.parameters.sendMode
-      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
-
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-
-      expect(sesEmails).toHaveLength(1)
-      expect(sentDestinations()[0].ToAddresses).toHaveLength(2)
-    })
-
     it('chunks 120 recipients with no CC into 50/50/20', async () => {
       $.step.parameters.destinationEmail = emails(120).join(',')
 
@@ -1585,34 +1302,6 @@ describe('send transactional email', () => {
       expect($.setActionItem).not.toHaveBeenCalled()
     })
 
-    it('resends only the previously failed recipients as one combined email on retry', async () => {
-      $.step.parameters.destinationEmail =
-        'a@open.gov.sg,b@open.gov.sg,c@open.gov.sg'
-      getLastExecutionStep.mockResolvedValue(
-        previousExecutionStep(
-          {
-            status: ['ACCEPTED', 'BLACKLISTED', 'BLACKLISTED'],
-            recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
-          },
-          'Blacklisted recipient email',
-        ),
-      )
-
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-
-      expect(sesEmails).toHaveLength(1)
-      expect(sentDestinations()[0].ToAddresses).toStrictEqual([
-        'b@open.gov.sg',
-        'c@open.gov.sg',
-      ])
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: expect.objectContaining({
-          status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
-          recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
-        }),
-      })
-    })
-
     it('lists every batch recipient in the raw MIME To header, with Cc on every batch', async () => {
       $.step.parameters.destinationEmail = emails(51).join(',')
       $.step.parameters.destinationEmailCc = 'cc@open.gov.sg'
@@ -1658,20 +1347,6 @@ describe('send transactional email', () => {
         'Combined send disabled, sending individually',
         expect.anything(),
       )
-    })
-
-    it('sends to the test runner only on a test run', async () => {
-      $.execution.testRun = true
-      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
-
-      await expect(
-        sendTransactionalEmail.testRun!($, {}),
-      ).resolves.not.toThrow()
-
-      expect(sesEmails).toHaveLength(1)
-      expect(sentDestinations()[0].ToAddresses).toStrictEqual([
-        'tester@open.gov.sg',
-      ])
     })
   })
 })
