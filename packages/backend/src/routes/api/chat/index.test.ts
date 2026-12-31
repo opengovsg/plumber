@@ -211,6 +211,26 @@ const toolCallReply = (toolName: string): LanguageModelV2StreamPart[] => [
   { type: 'finish', finishReason: 'tool-calls', usage: USAGE },
 ]
 
+// Replaces the reply's finish usage. cacheWrites goes where Bedrock Anthropic reports it.
+const withUsage = (
+  parts: LanguageModelV2StreamPart[],
+  usage: { inputTokens: number; cachedInputTokens: number },
+  cacheWrites?: number,
+): LanguageModelV2StreamPart[] =>
+  parts.map((part) =>
+    part.type === 'finish'
+      ? {
+          ...part,
+          usage: { ...usage, outputTokens: 1, totalTokens: undefined },
+          ...(cacheWrites !== undefined && {
+            providerMetadata: {
+              anthropic: { cacheCreationInputTokens: cacheWrites },
+            },
+          }),
+        }
+      : part,
+  )
+
 const modelReply = (parts: LanguageModelV2StreamPart[]) =>
   Promise.resolve({
     stream: simulateReadableStream({
@@ -842,8 +862,73 @@ describe('chat route', () => {
           traceId,
           model: model.modelId,
           finishReason: 'tool-calls',
+          lastCallInputUsage: USAGE.inputTokens,
+          peakCallInputUsage: USAGE.inputTokens,
         },
       })
+    })
+
+    it('reports the last and peak model call prompt size', async () => {
+      const logInfo = vi.spyOn(logger, 'info')
+      doStream
+        .mockReturnValueOnce(
+          modelReply(
+            withUsage(
+              toolCallReply('get_page'),
+              { inputTokens: 10, cachedInputTokens: 1000 },
+              90,
+            ),
+          ),
+        )
+        .mockReturnValueOnce(
+          modelReply(
+            withUsage(textReply('Done'), {
+              inputTokens: 5,
+              cachedInputTokens: 600,
+            }),
+          ),
+        )
+
+      await postChat()
+
+      const callUsage = { lastCallInputUsage: 605, peakCallInputUsage: 1100 }
+
+      await expect(streamedChunks()).resolves.toContainEqual(
+        expect.objectContaining({
+          type: 'finish',
+          messageMetadata: expect.objectContaining(callUsage),
+        }),
+      )
+      expect(logInfo).toHaveBeenCalledWith(
+        'Stream finished',
+        expect.objectContaining({ finishReason: 'stop', ...callUsage }),
+      )
+    })
+
+    it('omits the last call when the final model request fails', async () => {
+      const logInfo = vi.spyOn(logger, 'info')
+      doStream
+        .mockReturnValueOnce(
+          modelReply(
+            withUsage(toolCallReply('get_page'), {
+              inputTokens: 100,
+              cachedInputTokens: 1000,
+            }),
+          ),
+        )
+        .mockRejectedValueOnce(new Error('Bedrock throttled'))
+
+      await postChat()
+      await streamedChunks()
+
+      expect(logInfo).toHaveBeenCalledWith(
+        'Stream finished',
+        expect.objectContaining({ peakCallInputUsage: 1100 }),
+      )
+      expect(logInfo).not.toHaveBeenCalledWith(
+        'Stream finished',
+        expect.objectContaining({ lastCallInputUsage: expect.anything() }),
+      )
     })
   })
 
