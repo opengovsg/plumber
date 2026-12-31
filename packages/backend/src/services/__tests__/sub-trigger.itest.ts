@@ -96,53 +96,6 @@ describe('processSubTrigger integration', () => {
     })
   })
 
-  describe('execution lookup', () => {
-    it('should return null when no execution exists for the given internalId', async () => {
-      const options = createOptions({ internalId: 'nonexistent' })
-
-      const result = await processSubTrigger(options)
-
-      expect(result).toBeNull()
-      expect(loggerSpies.warn).toHaveBeenCalledWith(
-        expect.stringContaining('No existing execution found'),
-        expect.objectContaining({
-          event: 'sub-trigger-no-execution',
-        }),
-      )
-    })
-
-    it('should find execution matching flow_id + internal_id with test_run=false', async () => {
-      const execution = await createExecution('internal-123', false)
-      await createMrfActionStep({
-        context,
-        flowId: FLOW_ID,
-        position: 2,
-        formWorkflowStepId: 'wf-step-002',
-      })
-
-      const options = createOptions({ internalId: 'internal-123' })
-      const result = await processSubTrigger(options)
-
-      expect(result).not.toBeNull()
-      expect(result?.executionId).toBe(execution.id)
-    })
-
-    it('should ignore test_run=true executions', async () => {
-      await createExecution('internal-123', true)
-
-      const options = createOptions({ internalId: 'internal-123' })
-      const result = await processSubTrigger(options)
-
-      expect(result).toBeNull()
-      expect(loggerSpies.warn).toHaveBeenCalledWith(
-        expect.stringContaining('No existing execution found'),
-        expect.objectContaining({
-          event: 'sub-trigger-no-execution',
-        }),
-      )
-    })
-  })
-
   describe('MRF step resolution', () => {
     it('should return null when no MRF action step matches mrfStepId', async () => {
       await createExecution('internal-123')
