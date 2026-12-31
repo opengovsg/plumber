@@ -1,6 +1,7 @@
 import { Box, Collapse, Text } from '@chakra-ui/react'
 import { Infobox } from '@opengovsg/design-system-react'
 import type { IAction, IStep, ITrigger } from '@plumber/types'
+import type { ReactNode } from 'react'
 import { useContext } from 'react'
 
 import VariablesList from '@/components/VariablesList'
@@ -32,6 +33,8 @@ interface TestResultsProps {
   isMock?: boolean
   isOpen: boolean
   isIfThenStep?: boolean
+  // Replaces the test result infobox, since both say the same thing
+  guidingMessage?: ReactNode
   onModalOpen?: () => void
 }
 
@@ -42,6 +45,7 @@ export default function TestResult(props: TestResultsProps): JSX.Element {
     isMock = false,
     isOpen,
     isIfThenStep,
+    guidingMessage,
     step,
   } = props
 
@@ -67,13 +71,28 @@ export default function TestResult(props: TestResultsProps): JSX.Element {
       )
     }
 
+    // The condition result repeats the message, and later steps cannot use it.
     if (isIfThenStep) {
-      return null
+      return guidingMessage ? (
+        <Box px={6} py={4}>
+          {guidingMessage}
+        </Box>
+      ) : null
     }
 
     return (
       <Box w="100%">
-        {testResultMessage && (
+        {guidingMessage && (
+          <Box
+            mx={6}
+            py={4}
+            borderBottom="1px solid"
+            borderColor="base.divider.medium"
+          >
+            {guidingMessage}
+          </Box>
+        )}
+        {!guidingMessage && testResultMessage && (
           <Infobox variant="info">
             <Text>{testResultMessage}</Text>
           </Infobox>

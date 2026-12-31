@@ -1,5 +1,6 @@
 import formsgExtensions from './formsg'
 import postmanExtensions from './postman'
+import toolboxExtensions from './toolbox'
 import type { FrontEndAppExtension } from './types'
 
 /**
@@ -8,6 +9,7 @@ import type { FrontEndAppExtension } from './types'
 const APP_EXTENSIONS: Record<string, FrontEndAppExtension> = {
   ...postmanExtensions,
   ...formsgExtensions,
+  ...toolboxExtensions,
 }
 
 export const getExtension = (
@@ -23,5 +25,6 @@ export const getExtension = (
 
 export type {
   CheckStepButtonExtensionProps,
+  CheckStepMessageExtensionProps,
   FrontEndAppExtension,
 } from './types'

@@ -107,27 +107,23 @@ const OPERATOR_PHRASES: Record<
 export const getConditionBlockPreviewParts = (
   parameters: IJSONObject | undefined,
 ): ConditionPreviewPart[] => {
-  const groups = conditionGroupsSchema.parse(parameters?.conditions)
-  let firstRowParts: ConditionPreviewPart[] | undefined
+  const conditions = getConditionParts(parameters)
 
-  for (const group of groups) {
-    for (const row of group.rows) {
-      const parts = formatConditionRow(row)
-
-      if (parts.length === 0) {
-        continue
-      }
-
-      if (firstRowParts) {
-        return MULTIPLE_CONDITIONS_PREVIEW
-      }
-
-      firstRowParts = parts
-    }
+  if (conditions.length > 1) {
+    return MULTIPLE_CONDITIONS_PREVIEW
   }
 
-  return firstRowParts ?? EMPTY_CONDITION_PREVIEW
+  return conditions[0] ?? EMPTY_CONDITION_PREVIEW
 }
+
+/** The parts of every filled-in condition, across all condition groups. */
+export const getConditionParts = (
+  parameters: IJSONObject | undefined,
+): ConditionPreviewPart[][] =>
+  conditionGroupsSchema
+    .parse(parameters?.conditions)
+    .flatMap((group) => group.rows.map(formatConditionRow))
+    .filter((parts) => parts.length > 0)
 
 export const getForEachBlockPreviewParts = (
   parameters: IJSONObject | undefined,
