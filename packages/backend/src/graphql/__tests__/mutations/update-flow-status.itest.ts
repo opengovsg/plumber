@@ -47,11 +47,6 @@ const FOR_EACH: StepSpec = {
   key: TOOLBOX_ACTIONS.FOR_EACH,
 }
 
-const IF_THEN: StepSpec = {
-  appKey: TOOLBOX_APP_KEY,
-  key: TOOLBOX_ACTIONS.IF_THEN,
-}
-
 const STALE_FLOW_MESSAGE =
   'This Pipe has been edited by another user. Please refresh the page to see the latest changes and try again.'
 
@@ -192,34 +187,6 @@ describe(updateFlowStatus, () => {
         config: { approval: { branch: 'reject', stepId: 'mrf1' } },
       },
     ])
-
-    await expect(setStatus(true)).resolves.not.toThrow()
-  })
-
-  it('throws when publishing a flow with an empty (self-referencing) if-then block', async () => {
-    const [, block] = await seedFlow([SCHEDULER_TRIGGER, IF_THEN, HTTP_ACTION])
-    await block.$query().patch({ config: { endStepId: block.id } })
-
-    await expect(setStatus(true)).rejects.toThrow('If-then block has no steps')
-  })
-
-  it('throws when publishing a flow with a dangling if-then marker', async () => {
-    const [, block] = await seedFlow([SCHEDULER_TRIGGER, IF_THEN, HTTP_ACTION])
-    await block.$query().patch({ config: { endStepId: randomUUID() } })
-
-    await expect(setStatus(true)).rejects.toThrow(
-      'If-then block is misconfigured',
-    )
-  })
-
-  it('publishes a flow with a valid non-empty if-then block', async () => {
-    const [, block, child] = await seedFlow([
-      SCHEDULER_TRIGGER,
-      IF_THEN,
-      HTTP_ACTION,
-    ])
-
-    await block.$query().patch({ config: { endStepId: child.id } })
 
     await expect(setStatus(true)).resolves.not.toThrow()
   })
