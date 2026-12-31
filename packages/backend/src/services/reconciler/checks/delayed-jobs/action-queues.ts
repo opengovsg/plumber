@@ -16,6 +16,7 @@ export interface ActionQueue {
  */
 export const ACTION_QUEUES: ActionQueue[] = [
   { prefix: '{actionQ}', name: 'action' },
+  { prefix: 'bull', name: '{app-actions-custom-api}' },
   { prefix: 'bull', name: '{app-actions-formsg}' },
   { prefix: 'bull', name: '{app-actions-gathersg}' },
   { prefix: 'bull', name: '{app-actions-lettersg}' },

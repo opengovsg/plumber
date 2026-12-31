@@ -7,7 +7,15 @@ const MAX_SIGNATURE_LENGTH = 100
 const MAX_TYPE_LENGTH = 220
 
 // These print as types that other lint rules reject, so the mock stays untyped.
-const REJECTED_TYPE_TEXT = [/\bany\b/, /\bunknown\b/, /\bobject\b/, /\bFunction\b/, /\{\}/, /\bthis\b/, /\.\.\./]
+const REJECTED_TYPE_TEXT = [
+  /\bany\b/,
+  /\bunknown\b/,
+  /\bobject\b/,
+  /\bFunction\b/,
+  /\{\}/,
+  /\bthis\b/,
+  /\.\.\./,
+]
 
 const createLanguageService = (ts, packageAbs, extraFiles) => {
   const configPath = join(packageAbs, 'tsconfig.json')
@@ -24,7 +32,9 @@ const createLanguageService = (ts, packageAbs, extraFiles) => {
     getScriptFileNames: () => [...fileNames],
     getScriptVersion: () => '0',
     getScriptSnapshot: (file) =>
-      existsSync(file) ? ts.ScriptSnapshot.fromString(readFileSync(file, 'utf8')) : undefined,
+      existsSync(file)
+        ? ts.ScriptSnapshot.fromString(readFileSync(file, 'utf8'))
+        : undefined,
     getCurrentDirectory: () => packageAbs,
     getCompilationSettings: () => parsed.options,
     getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
@@ -62,7 +72,10 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
     const noExt = file.replace(/(\.d)?\.(ts|tsx|mts|cts|js|mjs)$/, '')
 
     if (file.startsWith(srcRoot + sep)) {
-      return `@/${relative(srcRoot, noExt).split(sep).join('/').replace(/\/index$/, '')}`
+      return `@/${relative(srcRoot, noExt)
+        .split(sep)
+        .join('/')
+        .replace(/\/index$/, '')}`
     }
 
     const marker = `${sep}node_modules${sep}`
@@ -82,7 +95,9 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
   }
 
   const isFunctionType = (type) =>
-    Boolean(type) && (type.flags & ts.TypeFlags.Any) === 0 && type.getCallSignatures().length > 0
+    Boolean(type) &&
+    (type.flags & ts.TypeFlags.Any) === 0 &&
+    type.getCallSignatures().length > 0
 
   const functionPart = (type) => {
     if (!type) {
@@ -104,7 +119,10 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
     let current = type
 
     for (const name of names) {
-      const prop = checker.getPropertyOfType(checker.getNonNullableType(current), name)
+      const prop = checker.getPropertyOfType(
+        checker.getNonNullableType(current),
+        name,
+      )
 
       if (!prop) {
         return null
@@ -133,8 +151,10 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
     let node = expr
 
     while (
-      (ts.isPropertyAssignment(node.parent) && node.parent.initializer === node) ||
-      (ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node)
+      (ts.isPropertyAssignment(node.parent) &&
+        node.parent.initializer === node) ||
+      (ts.isShorthandPropertyAssignment(node.parent) &&
+        node.parent.name === node)
     ) {
       const { name } = node.parent
 
@@ -152,24 +172,41 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     const holder = unwrap(node.parent)
 
-    if (holder && (ts.isAsExpression(holder) || ts.isSatisfiesExpression(holder))) {
+    if (
+      holder &&
+      (ts.isAsExpression(holder) || ts.isSatisfiesExpression(holder))
+    ) {
       let outer = holder
 
-      while (ts.isAsExpression(outer.parent) || ts.isParenthesizedExpression(outer.parent)) {
+      while (
+        ts.isAsExpression(outer.parent) ||
+        ts.isParenthesizedExpression(outer.parent)
+      ) {
         outer = outer.parent
       }
 
       const typeNode = outer.type ?? holder.type
 
-      if (!typeNode || [ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.AnyKeyword].includes(typeNode.kind)) {
+      if (
+        !typeNode ||
+        [ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.AnyKeyword].includes(
+          typeNode.kind,
+        )
+      ) {
         return null
       }
 
       const base = typeNode.getText()
 
       return {
-        type: followPath(checker.getTypeFromTypeNode(typeNode), names, typeNode),
-        query: /^[A-Za-z_$][\w$.]*$/.test(base) ? `${base}${names.map((n) => `['${n}']`).join('')}` : null,
+        type: followPath(
+          checker.getTypeFromTypeNode(typeNode),
+          names,
+          typeNode,
+        ),
+        query: /^[A-Za-z_$][\w$.]*$/.test(base)
+          ? `${base}${names.map((n) => `['${n}']`).join('')}`
+          : null,
       }
     }
 
@@ -183,7 +220,12 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       }
     }
 
-    if (!fn || !ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn) && !ts.isFunctionDeclaration(fn)) {
+    if (
+      !fn ||
+      (!ts.isArrowFunction(fn) &&
+        !ts.isFunctionExpression(fn) &&
+        !ts.isFunctionDeclaration(fn))
+    ) {
       return null
     }
 
@@ -195,8 +237,13 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     const callee = call.expression
     const [moduleArg] = call.arguments
-    const isMockCall = ts.isPropertyAccessExpression(callee) && ['mock', 'doMock'].includes(callee.name.text)
-    const isDynamicImport = moduleArg && ts.isCallExpression(moduleArg) && moduleArg.expression.kind === ts.SyntaxKind.ImportKeyword
+    const isMockCall =
+      ts.isPropertyAccessExpression(callee) &&
+      ['mock', 'doMock'].includes(callee.name.text)
+    const isDynamicImport =
+      moduleArg &&
+      ts.isCallExpression(moduleArg) &&
+      moduleArg.expression.kind === ts.SyntaxKind.ImportKeyword
     const specifier = isDynamicImport ? moduleArg.arguments[0] : null
 
     if (!isMockCall || !specifier || !ts.isStringLiteral(specifier)) {
@@ -206,7 +253,11 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
     const promised = checker.getTypeAtLocation(moduleArg)
 
     return {
-      type: followPath(checker.getAwaitedType(promised) ?? promised, names, specifier),
+      type: followPath(
+        checker.getAwaitedType(promised) ?? promised,
+        names,
+        specifier,
+      ),
       query: `typeof import('${specifier.text}')${names.map((n) => `['${n}']`).join('')}`,
     }
   }
@@ -221,8 +272,15 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     if (ts.isShorthandPropertyAssignment(expr.parent)) {
       const objType = checker.getContextualType(expr.parent.parent)
-      const prop = objType && checker.getPropertyOfType(checker.getNonNullableType(objType), expr.parent.name.text)
-      const type = prop ? functionPart(checker.getTypeOfSymbolAtLocation(prop, expr.parent)) : null
+      const prop =
+        objType &&
+        checker.getPropertyOfType(
+          checker.getNonNullableType(objType),
+          expr.parent.name.text,
+        )
+      const type = prop
+        ? functionPart(checker.getTypeOfSymbolAtLocation(prop, expr.parent))
+        : null
 
       return type ? { type, query: null } : null
     }
@@ -248,7 +306,11 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
       if (isMockMethod) {
         node = parent.parent
-      } else if (ts.isParenthesizedExpression(parent) || ts.isAsExpression(parent) || ts.isSatisfiesExpression(parent)) {
+      } else if (
+        ts.isParenthesizedExpression(parent) ||
+        ts.isAsExpression(parent) ||
+        ts.isSatisfiesExpression(parent)
+      ) {
         node = parent
       } else {
         return node
@@ -258,14 +320,22 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
   // Mocks declared in `vi.hoisted` or a local const get their type from where they are passed in.
   const inferFromReferences = (declName, sourceFile) => {
-    for (const group of ls.findReferences(sourceFile.fileName, declName.getStart(sourceFile)) ?? []) {
+    for (const group of ls.findReferences(
+      sourceFile.fileName,
+      declName.getStart(sourceFile),
+    ) ?? []) {
       for (const ref of group.references) {
-        const refFile = ref.isDefinition ? null : program.getSourceFile(ref.fileName)
+        const refFile = ref.isDefinition
+          ? null
+          : program.getSourceFile(ref.fileName)
 
         if (refFile) {
           let node = ts.getTokenAtPosition(refFile, ref.textSpan.start)
 
-          if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) {
+          if (
+            ts.isPropertyAccessExpression(node.parent) &&
+            node.parent.name === node
+          ) {
             node = node.parent
           }
 
@@ -282,7 +352,14 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
   }
 
   const resolvesAt = (name, location) =>
-    Boolean(checker.resolveName(name, location, ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace, false))
+    Boolean(
+      checker.resolveName(
+        name,
+        location,
+        ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace,
+        false,
+      ),
+    )
 
   const printSignature = (type, location) => {
     const flags =
@@ -292,19 +369,32 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     let unresolvedImport = false
 
-    const text = checker.typeToString(type, location, flags).replaceAll(/import\("([^"]+)"\)/g, (_, file) => {
-      const specifier = specifierFor(/\.(ts|js)$/.test(file) ? file : `${file}.ts`)
-      unresolvedImport ||= !specifier
+    const text = checker
+      .typeToString(type, location, flags)
+      .replaceAll(/import\("([^"]+)"\)/g, (_, file) => {
+        const specifier = specifierFor(
+          /\.(ts|js)$/.test(file) ? file : `${file}.ts`,
+        )
+        unresolvedImport ||= !specifier
 
-      return `import('${specifier}')`
-    })
+        return `import('${specifier}')`
+      })
 
-    if (unresolvedImport || text.length > MAX_TYPE_LENGTH || REJECTED_TYPE_TEXT.some((re) => re.test(text))) {
+    if (
+      unresolvedImport ||
+      text.length > MAX_TYPE_LENGTH ||
+      REJECTED_TYPE_TEXT.some((re) => re.test(text))
+    ) {
       return null
     }
 
     // Every bare type name must resolve where the mock is declared, or the file stops compiling.
-    const probe = ts.createSourceFile('probe.ts', `type T = ${text}`, ts.ScriptTarget.Latest, true)
+    const probe = ts.createSourceFile(
+      'probe.ts',
+      `type T = ${text}`,
+      ts.ScriptTarget.Latest,
+      true,
+    )
     const typeParams = new Set()
     const names = []
 
@@ -314,7 +404,11 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       }
 
       if (ts.isTypeReferenceNode(node)) {
-        names.push(ts.isIdentifier(node.typeName) ? node.typeName.text : node.typeName.left.getText(probe))
+        names.push(
+          ts.isIdentifier(node.typeName)
+            ? node.typeName.text
+            : node.typeName.left.getText(probe),
+        )
       }
 
       ts.forEachChild(node, visit)
@@ -322,7 +416,11 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     visit(probe)
 
-    return names.every((name) => typeParams.has(name) || resolvesAt(name, location)) ? text : null
+    return names.every(
+      (name) => typeParams.has(name) || resolvesAt(name, location),
+    )
+      ? text
+      : null
   }
 
   const stats = {}
@@ -337,10 +435,16 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
   const leaveUntyped = (site, reason) => {
     count(reason)
     const line = sourceFileText(site).split('\n')[site.line - 1]?.trim() ?? ''
-    untyped.push({ site: `${site.file}:${site.line}`, file: site.file, reason, code: line.slice(0, 120) })
+    untyped.push({
+      site: `${site.file}:${site.line}`,
+      file: site.file,
+      reason,
+      code: line.slice(0, 120),
+    })
   }
 
-  const sourceFileText = (site) => program.getSourceFile(join(repoRoot, site.file))?.text ?? ''
+  const sourceFileText = (site) =>
+    program.getSourceFile(join(repoRoot, site.file))?.text ?? ''
 
   for (const [file, fileSites] of byFile) {
     const sourceFile = program.getSourceFile(file)
@@ -348,9 +452,24 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
     for (const site of fileSites) {
       const key = `${site.file}:${site.line}`
-      let call = sourceFile ? ts.getTokenAtPosition(sourceFile, sourceFile.getPositionOfLineAndCharacter(site.line - 1, site.col - 1)) : null
+      let call = sourceFile
+        ? ts.getTokenAtPosition(
+            sourceFile,
+            sourceFile.getPositionOfLineAndCharacter(
+              site.line - 1,
+              site.col - 1,
+            ),
+          )
+        : null
 
-      while (call && !(ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === 'fn')) {
+      while (
+        call &&
+        !(
+          ts.isCallExpression(call) &&
+          ts.isPropertyAccessExpression(call.expression) &&
+          call.expression.name.text === 'fn'
+        )
+      ) {
         call = call.parent
       }
 
@@ -361,7 +480,12 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
       const top = chainTop(call)
       const holder = top.parent
-      const declName = (ts.isVariableDeclaration(holder) || ts.isPropertyAssignment(holder)) && holder.initializer === top && ts.isIdentifier(holder.name) ? holder.name : null
+      const declName =
+        (ts.isVariableDeclaration(holder) || ts.isPropertyAssignment(holder)) &&
+        holder.initializer === top &&
+        ts.isIdentifier(holder.name)
+          ? holder.name
+          : null
       let source = 'context'
       let found = inferAt(top)
 
@@ -382,7 +506,10 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       }
 
       let text = printSignature(found.type, call)
-      const queryUsable = found.query && (found.query.startsWith('typeof import(') || resolvesAt(found.query.split(/[.[]/)[0], call))
+      const queryUsable =
+        found.query &&
+        (found.query.startsWith('typeof import(') ||
+          resolvesAt(found.query.split(/[.[]/)[0], call))
 
       if ((!text || text.length > MAX_SIGNATURE_LENGTH) && queryUsable) {
         text = found.query
@@ -394,7 +521,13 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       }
 
       edits.push({ at: call.expression.end, text: `<${text}>` })
-      applied.push({ site: key, file: site.file, name: declName?.text ?? null, source, type: text })
+      applied.push({
+        site: key,
+        file: site.file,
+        name: declName?.text ?? null,
+        source,
+        type: text,
+      })
       count(`typed from ${source}`)
     }
 

@@ -1,5 +1,10 @@
 import { z } from 'zod'
 
+export const CUSTOM_API_WORKER_CONCURRENCY = 5
+
+// Caps one pipe's share of the custom-api worker, so a slow API cannot starve other pipes.
+export const CUSTOM_API_FLOW_CONCURRENCY = 3
+
 // Below WORKER_ACTION_CONCURRENCY, so other pipes always keep free main queue slots.
 export const MAIN_ACTION_FLOW_CONCURRENCY = 3
 
@@ -9,6 +14,7 @@ export const LETTERSG_WORKER_CONCURRENCY = 5
 export const LETTERSG_FLOW_CONCURRENCY = 3
 
 export const WORKER_CONCURRENCY = {
+  'custom-api': CUSTOM_API_WORKER_CONCURRENCY,
   lettersg: LETTERSG_WORKER_CONCURRENCY,
   'm365-excel': 3,
   postman: 3,

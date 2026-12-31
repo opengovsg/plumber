@@ -29,9 +29,9 @@ gh api repos/opengovsg/plumber --jq .permissions.push
 
 Take one scenario per behavior the PR claims, from its description, test plan, review threads and diff. Write them as a table:
 
-| Scenario | Entry point    | Action                                                | Expected result                             | Media                 |
-| -------- | -------------- | ----------------------------------------------------- | ------------------------------------------- | --------------------- |
-| Discard  | Editor, step 2 | Edit the subject, open step 1, choose Discard changes | Step 1 opens. Step 2 keeps the old subject. | Video + 2 screenshots |
+| Scenario | Entry point | Action | Expected result | Media |
+| --- | --- | --- | --- | --- |
+| Discard | Editor, step 2 | Edit the subject, open step 1, choose Discard changes | Step 1 opens. Step 2 keeps the old subject. | Video + 2 screenshots |
 
 - Cover the empty, error, loading and slow states the PR touches.
 - Cover the regression paths, not only the new feature.
@@ -120,8 +120,7 @@ Start the evidence with the marker line, so later runs can find it.
 | -------- | ------------------------------------------- | ------ |
 | Discard  | Step 1 opens. Step 2 keeps the old subject. | Pass   |
 
-**Discard.** Choose Discard changes. The edit is dropped, and step 1 opens.
-![Discard dialog](./2667-discard-1-dialog.png)
+**Discard.** Choose Discard changes. The edit is dropped, and step 1 opens. ![Discard dialog](./2667-discard-1-dialog.png)
 
 **Not covered**
 

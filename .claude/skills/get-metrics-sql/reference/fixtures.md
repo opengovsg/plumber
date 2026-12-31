@@ -1,42 +1,29 @@
 # Test data (fixtures)
 
-How to check that a query returns the right rows, not just that it compiles. Insert test rows into the
-local Postgres container, run the query, then roll back. Nothing persists, so the human's dev data
-stays clean and there is nothing to clean up.
+How to check that a query returns the right rows, not just that it compiles. Insert test rows into the local Postgres container, run the query, then roll back. Nothing persists, so the human's dev data stays clean and there is nothing to clean up.
 
 ## Rules
 
-- Put everything in one SQL file: `BEGIN`, the inserts, the query, `ROLLBACK`, then the leftover
-  check. Keep it in the scratchpad, not the repo.
-- Never `COMMIT`. Never write through anything except the local `psql` connection from
-  [SKILL.md](../SKILL.md) step 5.
-- Paste only the query statement into the template. Strip any `BEGIN`, `COMMIT` or `ROLLBACK` from
-  it, e.g. the OOM-guard wrapper from [gotchas.md](gotchas.md) §5. A nested `BEGIN` only warns, so
-  its `COMMIT` saves the test rows. Put any `SET LOCAL` lines right after the template's `BEGIN`.
+- Put everything in one SQL file: `BEGIN`, the inserts, the query, `ROLLBACK`, then the leftover check. Keep it in the scratchpad, not the repo.
+- Never `COMMIT`. Never write through anything except the local `psql` connection from [SKILL.md](../SKILL.md) step 5.
+- Paste only the query statement into the template. Strip any `BEGIN`, `COMMIT` or `ROLLBACK` from it, e.g. the OOM-guard wrapper from [gotchas.md](gotchas.md) §5. A nested `BEGIN` only warns, so its `COMMIT` saves the test rows. Put any `SET LOCAL` lines right after the template's `BEGIN`.
 - Run with `-v ON_ERROR_STOP=1`. On an error, `psql` exits and the open transaction rolls back.
-- Insert with fixed UUIDs, so later inserts can reference earlier rows. Use a prefix no real row
-  has, e.g. `f1f1f1f1-0000-4000-8000-…`.
+- Insert with fixed UUIDs, so later inserts can reference earlier rows. Use a prefix no real row has, e.g. `f1f1f1f1-0000-4000-8000-…`.
 - Use the `example.test` domain for `users.email`. `email` is unique.
-- Run the query as its own statement after the inserts. A data-modifying CTE's rows are invisible
-  to the rest of its own statement.
+- Run the query as its own statement after the inserts. A data-modifying CTE's rows are invisible to the rest of its own statement.
 - Set `created_at` explicitly whenever the query has a time window. Include one row just outside it.
 
 ## Asserting results
 
-The dev database already has rows, and the query sees them too. An expected count can match by
-counting an existing row while missing a test row.
+The dev database already has rows, and the query sees them too. An expected count can match by counting an existing row while missing a test row.
 
 - For a query that returns one row per item, assert which test IDs appear and which do not.
-- For an aggregate, run the query before and after the inserts, in the same transaction. Assert the
-  difference.
-- After `ROLLBACK`, assert that no row with the test prefix is left. A non-zero count means
-  something committed. Tell the human.
+- For an aggregate, run the query before and after the inserts, in the same transaction. Assert the difference.
+- After `ROLLBACK`, assert that no row with the test prefix is left. A non-zero count means something committed. Tell the human.
 
 ## Required columns
 
-Only three columns on the core tables are `NOT NULL` without a default: `users.email`,
-`steps.type` and `steps.position`. Every foreign key is nullable, but set them anyway, or joins
-drop the rows. Check `\d <table>` if a migration has changed this.
+Only three columns on the core tables are `NOT NULL` without a default: `users.email`, `steps.type` and `steps.position`. Every foreign key is nullable, but set them anyway, or joins drop the rows. Check `\d <table>` if a migration has changed this.
 
 ## Running it
 
@@ -49,12 +36,9 @@ PGPASSWORD=<password> psql -h localhost -p <port> -U <user> -d <database> \
 
 ## Template
 
-The insert chain runs from users to flows, steps, executions, then execution_steps. This example
-checks a query for FormSG submissions whose NRIC filter failed. The query must read the filter used
-by each run from the trigger run's `data_in`, not the step's current setting.
+The insert chain runs from users to flows, steps, executions, then execution_steps. This example checks a query for FormSG submissions whose NRIC filter failed. The query must read the filter used by each run from the trigger run's `data_in`, not the step's current setting.
 
-- Flow `…0101` must appear. Its run had masking on but stored a raw NRIC. Its current setting is
-  `none`, which catches a query that reads the current setting.
+- Flow `…0101` must appear. Its run had masking on but stored a raw NRIC. Its current setting is `none`, which catches a query that reads the current setting.
 - Flow `…0102` must not appear. Its run stored a masked NRIC.
 - Flow `…0103` must not appear. Its run had masking off. Its current setting is `mask`.
 - The July run of `…0101` is outside the window.
@@ -102,9 +86,6 @@ SELECT count(*) AS leftover_test_users FROM users WHERE id::text LIKE 'f1f1f1f1-
 ## Columns that need care
 
 - `steps.parameters` holds the step's current settings, with `{{step.<stepId>.<path>}}` variables.
-- `execution_steps.data_in` holds the settings a run used. For an action, variables are filled in.
-  For a trigger or an MRF step, it is a copy of `steps.parameters` at run time. A query about a past
-  run's settings reads this column, not `steps.parameters`.
+- `execution_steps.data_in` holds the settings a run used. For an action, variables are filled in. For a trigger or an MRF step, it is a copy of `steps.parameters` at run time. A query about a past run's settings reads this column, not `steps.parameters`.
 - `execution_steps.data_out` holds the step's output. Later steps read variables from it.
-- `executions.test_run` and every `deleted_at` change which rows a query counts. Add a row for each
-  one the query filters on.
+- `executions.test_run` and every `deleted_at` change which rows a query counts. Add a row for each one the query filters on.
