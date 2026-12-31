@@ -102,12 +102,8 @@ type Mutation {
   ): BulkRetryIterationsResult!
   dynamicAction(input: DynamicActionInput!): JSONObject!
   logout: LogoutResult
-  loginWithSgid(input: OidcLoginInput!): LoginWithSgidResult!
   startSsoLogin(input: StartSsoLoginInput): StartSsoLoginResult!
   loginWithSso(input: SsoLoginInput!): Boolean!
-  loginWithSelectedSgid(
-    input: LoginWithSelectedSgidInput!
-  ): LoginWithSelectedSgidResult!
   duplicateBranch(input: DuplicateBranchInput): DuplicateBranchResult
   duplicateFlow(input: DuplicateFlowInput): Flow
   # Flow collaborators
@@ -1157,21 +1153,7 @@ type Stats {
   executionCount: Int!
 }
 
-# Start of SGID types
-
-type SgidPublicOfficerEmployment {
-  workEmail: String
-  agencyName: String
-  departmentName: String
-  employmentType: String
-  employmentTitle: String
-}
-
-input OidcLoginInput {
-  authCode: String!
-  nonce: String!
-  verifier: String!
-}
+# Start of SSO types
 
 input StartSsoLoginInput {
   iss: String
@@ -1187,23 +1169,11 @@ input SsoLoginInput {
   iss: String!
 }
 
-type LoginWithSgidResult {
-  publicOfficerEmployments: [SgidPublicOfficerEmployment!]!
-}
-
-input LoginWithSelectedSgidInput {
-  workEmail: String!
-}
-
-type LoginWithSelectedSgidResult {
-  success: Boolean!
-}
-
 type LogoutResult {
   isSso: Boolean
 }
 
-# End of SGID types
+# End of SSO types
 # Start of flow transfers types
 
 type FlowTransfer {

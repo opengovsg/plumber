@@ -10,7 +10,6 @@ export const SITE_BANNER_FLAG = 'site-banner'
  * Feature flags
  */
 export const BULK_RETRY_EXECUTIONS_FLAG = 'bulk-retry-failed-executions-v1'
-export const SGID_FEATURE_FLAG = 'sgid-login'
 
 /**
  * String flag with values 'all' | 'ogp' | 'off'. 'all' shows the one.gov.sg

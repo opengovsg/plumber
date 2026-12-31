@@ -3,7 +3,7 @@ import { AbsoluteCenter, Box, Divider, Flex, Text } from '@chakra-ui/react'
 import { useContext, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { ONEGOV_FEATURE_FLAG, SGID_FEATURE_FLAG } from '@/config/flags'
+import { ONEGOV_FEATURE_FLAG } from '@/config/flags'
 import { RESPONSE_HEADERS } from '@/config/headers'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { REQUEST_OTP } from '@/graphql/mutations/request-otp'
@@ -13,7 +13,6 @@ import { useResponseHeaders } from '@/hooks/useResponseHeaders'
 
 import EmailInput from './EmailInput'
 import OtpInput from './OtpInput'
-import SgidLoginSection from './SgidLoginSection'
 import SsoLoginSection from './SsoLoginSection'
 
 export const LoginForm = (): JSX.Element => {
@@ -56,7 +55,6 @@ export const LoginForm = (): JSX.Element => {
     }
   }
 
-  const shouldShowSgidLogin = getFlagValue(SGID_FEATURE_FLAG, false)
   const onegovFlagValue = getFlagValue(ONEGOV_FEATURE_FLAG, 'off')
 
   const shouldShowSsoLogin =
@@ -81,7 +79,7 @@ export const LoginForm = (): JSX.Element => {
             setEmail={setEmail}
           />
         )}
-        {(shouldShowSgidLogin || shouldShowSsoLogin) && (
+        {shouldShowSsoLogin && (
           <>
             <Box position="relative" my="2.5rem">
               <Divider />
@@ -91,10 +89,7 @@ export const LoginForm = (): JSX.Element => {
                 </Box>
               </AbsoluteCenter>
             </Box>
-            <Flex flexDir="column" gap={8}>
-              {shouldShowSgidLogin && <SgidLoginSection />}
-              {shouldShowSsoLogin && <SsoLoginSection />}
-            </Flex>
+            <SsoLoginSection />
           </>
         )}
       </Flex>

@@ -116,7 +116,7 @@ export default function SsoCallback(): JSX.Element {
   }, [])
 
   if (isForbidden) {
-    // Otherwise a later OTP/SGID login inherits this abandoned target.
+    // Otherwise a later OTP login inherits this abandoned target.
     clearPostLoginRedirect()
 
     return <Navigate to={URLS.LOGIN_UNAUTHORIZED} replace />

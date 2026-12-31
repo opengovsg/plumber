@@ -14,7 +14,6 @@ export const ROOT = '/'
 export const FOUR_O_FOUR = '/404'
 
 export const LOGIN = '/login'
-export const LOGIN_SGID_REDIRECT = '/login/sgid/redirect'
 export const LOGIN_SSO = '/login/sso'
 export const LOGIN_SSO_REDIRECT = '/login/sso/redirect'
 export const LOGIN_UNAUTHORIZED = '/login/unauthorized'
@@ -100,9 +99,6 @@ export const TERMS_OF_USE_LINK =
 
 export const FEEDBACK_FORM_LINK = 'https://go.gov.sg/plumber-feedback'
 export const STATUS_LINK = 'https://status.plumber.gov.sg/'
-
-export const SGID_CHECK_ELIGIBILITY_URL =
-  'https://docs.id.gov.sg/faq-users#as-a-government-officer-why-am-i-not-able-to-login-to-my-work-tool-using-sgid'
 
 export const TEMPLATES_FORM_LINK = 'https://go.gov.sg/request-template'
 export const SUPPORT_FORM_LINK = 'https://go.gov.sg/plumber-support'

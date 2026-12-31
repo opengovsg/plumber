@@ -2,7 +2,7 @@
 
 Any agent can follow these steps. Each step needs only a shell and a browser tool.
 
-The app runs on `.env-example` placeholders. Calls to FormSG, M365, Postman, Databricks, sgID and SSO fail. That is expected.
+The app runs on `.env-example` placeholders. Calls to FormSG, M365, Postman, Databricks and SSO fail. That is expected.
 
 ## Before you start
 

@@ -153,7 +153,7 @@ After a push that changes the recorded behavior, record the changed scenarios ag
 
 - Wait for `load`, not `networkidle`. The app keeps polling, so `networkidle` never fires.
 - Toasts close after a few seconds. Read their text in the script and report it. Do not rely on a screenshot catching one.
-- `dev:sample-env` cannot reach FormSG, Postman, M365, Databricks, sgID, SSO or the AI services. Report those scenarios as not covered. Do not fake them.
+- `dev:sample-env` cannot reach FormSG, Postman, M365, Databricks, SSO or the AI services. Report those scenarios as not covered. Do not fake them.
 - A pipe cannot be published on placeholders, because its FormSG trigger cannot connect. To test a published pipe, set `flows.active` to `true` in the local database. Also set its steps' `status` to `completed`, as a real published pipe has.
 - A fresh user sees an announcement dialog. Close it before the first scenario.
 - The backend's LaunchDarkly client runs offline, so every backend flag returns its code fallback. PlumPro is the `plumpro` flag with fallback `false`, so PlumPro-only actions such as "Convert to template" return 403. Report a flag-gated scenario as not covered, and name the flag.
