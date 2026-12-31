@@ -5,13 +5,12 @@ import type { CheckStepMessageExtensionProps } from '@/app-extensions/types'
 import { getForEachBlockPreviewParts } from '@/components/FlowStepGroup/helpers/getConditionBlockPreview'
 import { truncateConditionLabel } from '@/components/FlowStepGroup/helpers/truncateConditionLabel'
 import GuidingMessage, {
+  MAX_VALUE_LENGTH,
   MessageValue,
 } from '@/components/FlowStepTestController/GuidingMessage'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import getStepName from '@/helpers/getStepName'
-
-import { MAX_VALUE_LENGTH } from './useConditionCopy'
 
 const dataOutSchema = z.object({ iterations: z.number() })
 

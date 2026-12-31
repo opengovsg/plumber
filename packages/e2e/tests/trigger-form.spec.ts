@@ -269,7 +269,9 @@ test.describe.serial('Trigger FormSG', () => {
     await expect(
       sideDrawer.getByText('Step was set up successfully!'),
     ).toBeVisible()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
     // test results should expand
     await expect(
       sideDrawer.locator('div[data-test="variable-suggestion-group"]'),
@@ -281,7 +283,9 @@ test.describe.serial('Trigger FormSG', () => {
     await expect(
       sideDrawer.getByText('Step was set up successfully!'),
     ).toBeVisible()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
   })
 
   test('Can receive FormSG webhooks correctly', async ({ browser }) => {
@@ -341,7 +345,9 @@ test.describe.serial('Trigger FormSG', () => {
     // toggle back to mock data
     await sideDrawer.getByTestId('formsg-check-again-button-dropdown').click()
     await sideDrawer.getByText('Use mock data').click()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
     await expect(
       sideDrawer.getByTestId('formsg-check-again-button'),
     ).toHaveText('Check with mock data')

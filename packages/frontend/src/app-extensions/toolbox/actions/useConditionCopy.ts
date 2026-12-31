@@ -4,10 +4,9 @@ import { useContext } from 'react'
 import type { ConditionPreviewPart } from '@/components/FlowStepGroup/helpers/getConditionBlockPreview'
 import { getConditionParts } from '@/components/FlowStepGroup/helpers/getConditionBlockPreview'
 import { truncateConditionLabel } from '@/components/FlowStepGroup/helpers/truncateConditionLabel'
+import { MAX_VALUE_LENGTH } from '@/components/FlowStepTestController/GuidingMessage'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
-
-export const MAX_VALUE_LENGTH = 60
 
 interface ConditionCopy {
   /** Null when spelling the condition out would be too long or ambiguous. */
