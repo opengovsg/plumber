@@ -22,14 +22,16 @@ const getComparison = (
   { operator, value }: LookupFilter,
   equalsVerb: LookupClauseProps['equalsVerb'],
 ): { phrase: string; value: string | null } | null => {
-  if (operator === 'empty' || (operator === 'equals' && value === '')) {
+  if (operator === 'empty') {
     return {
       phrase: equalsVerb === 'was' ? 'was empty' : 'is empty',
       value: null,
     }
   }
 
-  // Lookups match spaces exactly, but a reader cannot see them.
+  // Lookups match blank text and spaces exactly, but a reader cannot see them.
+  // IMPORTANT: a tile cell that was never filled in does not equal blank text,
+  // so "is empty" would be wrong here.
   if (value.trim() === '') {
     return null
   }

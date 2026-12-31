@@ -193,7 +193,7 @@ describe('Tiles check step messages', () => {
 
   it.each([
     [[filter('empty')], ' where Status is empty'],
-    [[filter('equals', '')], ' where Status is empty'],
+    [[filter('equals', '')], ''],
     [[filter('gte', '5')], ' where Status is greater than or equal to 5'],
     [[filter('begins', 'Op')], ' where Status begins with Op'],
     [[filter('contains', '')], ''],

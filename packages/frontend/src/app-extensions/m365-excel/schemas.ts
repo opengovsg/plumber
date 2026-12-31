@@ -13,10 +13,10 @@ export const tableLookupParametersSchema = tableParametersSchema.extend({
           lookupColumn: z.string(),
           lookupValue: z.coerce.string().catch('').default(''),
         })
-        // Excel lookups only match equal values.
+        // Excel lookups only match equal values. A blank value finds empty cells.
         .transform(({ lookupColumn, lookupValue }) => ({
           column: lookupColumn,
-          operator: 'equals',
+          operator: lookupValue === '' ? 'empty' : 'equals',
           value: lookupValue,
         })),
     )
