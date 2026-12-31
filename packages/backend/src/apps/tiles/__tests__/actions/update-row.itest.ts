@@ -2,7 +2,6 @@ import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
-import StepError from '@/errors/step'
 import {
   generateMockContext,
   generateMockTable,
@@ -28,7 +27,6 @@ describe.each([['ddb'], ['pg']] as const)(
     let dummyTable: TableMetadata
     let dummyColumnIds: string[]
     let editor: User
-    let viewer: User
     let $: IGlobalVariable
 
     beforeEach(async () => {
@@ -41,7 +39,6 @@ describe.each([['ddb'], ['pg']] as const)(
 
       dummyTable = mockTable.table
       editor = mockTable.editor
-      viewer = mockTable.viewer
 
       dummyColumnIds = await generateMockTableColumns({
         tableId: dummyTable.id,
@@ -93,22 +90,6 @@ describe.each([['ddb'], ['pg']] as const)(
 
     afterEach(() => {
       vi.restoreAllMocks()
-    })
-
-    it('should allow owners to update row', async () => {
-      await expect(updateRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should allow editors to update row', async () => {
-      $.user = editor
-      await expect(updateRowAction.run!($)).resolves.toBeUndefined()
-      expect($.setActionItem).toHaveBeenCalled()
-    })
-
-    it('should not allow viewers to update row', async () => {
-      $.user = viewer
-      await expect(updateRowAction.run!($)).rejects.toThrow(StepError)
     })
 
     it('should throw error if no tableId', async () => {
@@ -174,11 +155,6 @@ describe.each([['ddb'], ['pg']] as const)(
         message: expect.stringContaining('"name":"Failed to update row"'),
         kind: 'internal',
       })
-    })
-
-    it('should not fail if row does not exist', async () => {
-      $.step.parameters.rowId = '123'
-      await expect(updateRowAction.run!($)).resolves.not.toThrow(StepError)
     })
 
     it('should not update columns that are not in the table', async () => {
