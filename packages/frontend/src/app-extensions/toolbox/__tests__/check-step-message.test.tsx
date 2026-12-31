@@ -46,6 +46,7 @@ const renderMessage = (
     label = 'Status',
     stepName = 'Find attendees',
     isInsideBranch = false,
+    isInsideRepeat = false,
   } = {},
 ): string => {
   const Message = getExtension('toolbox', key)?.CheckStepMessage
@@ -70,6 +71,14 @@ const renderMessage = (
     config: { endStepId: isInsideBranch ? step.id : 'branch' },
   })
 
+  const repeat = fromPartial<IStep>({
+    id: 'repeat',
+    appKey: 'toolbox',
+    key: 'forEach',
+    parameters: {},
+    config: {},
+  })
+
   const markup = renderToStaticMarkup(
     <ThemeProvider>
       <EditorContext.Provider
@@ -92,7 +101,12 @@ const renderMessage = (
         <StepsToDisplayContext.Provider
           value={fromPartial({
             stepIdToOrder: { [FORM_STEP_ID]: 1, [TILE_STEP_ID]: 2 },
-            actionStepsToDisplay: [tileStep, branch, step],
+            actionStepsToDisplay: [
+              tileStep,
+              ...(isInsideRepeat ? [repeat] : []),
+              branch,
+              step,
+            ],
             groupingActions: new Set(['toolbox-ifThen', 'toolbox-forEach']),
           })}
         >
@@ -245,6 +259,24 @@ describe('Only continue if message', () => {
       ).toBe(
         `${pill} Later steps in this branch only run if Status is equal to Confirmed. The mock data from step 1 ${verb} this condition.`,
       )
+    },
+  )
+
+  it.each([
+    [true, false, 'Would continue to later steps'],
+    [false, false, 'Would skip the rest of this item'],
+    [false, true, 'Would skip the rest of this branch'],
+  ])(
+    'does not promise a full stop inside Repeat when the result is %s and an If branch is %s',
+    (result, isInsideBranch, pill) => {
+      expect(
+        renderMessage(
+          'onlyContinueIf',
+          conditions(row(STATUS)),
+          { result },
+          { isInsideRepeat: true, isInsideBranch },
+        ),
+      ).toMatch(new RegExp(`^${pill} Later steps`))
     },
   )
 

@@ -2,7 +2,10 @@ import { useContext } from 'react'
 import { z } from 'zod'
 
 import type { CheckStepMessageExtensionProps } from '@/app-extensions/types'
-import { isStepInsideIfThenBlock } from '@/components/Editor/helpers/steps-utils'
+import {
+  isStepInsideForEachBody,
+  isStepInsideIfThenBlock,
+} from '@/components/Editor/helpers/steps-utils'
 import GuidingMessage, {
   MessageValue,
 } from '@/components/FlowStepTestController/GuidingMessage'
@@ -11,6 +14,18 @@ import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { useConditionCopy } from './useConditionCopy'
 
 const dataOutSchema = z.object({ result: z.boolean() })
+
+const getStopLabel = (
+  isInsideBranch: boolean,
+  isInsideRepeat: boolean,
+): string => {
+  if (isInsideBranch) {
+    return 'Would skip the rest of this branch'
+  }
+
+  // Repeat runs each item on its own, so the other items still continue.
+  return isInsideRepeat ? 'Would skip the rest of this item' : 'Would stop here'
+}
 
 const OnlyContinueIfMessage = ({
   step,
@@ -30,17 +45,20 @@ const OnlyContinueIfMessage = ({
 
   const { result } = dataOut.data
 
-  // IMPORTANT: inside an If branch, the pipe skips only the rest of the branch
-  // and runs the steps after it.
-  const isInsideBranch = isStepInsideIfThenBlock(
+  const blockArgs = [
     step,
     actionStepsToDisplay,
     groupingActions ?? new Set<string>(),
-  )
+  ] as const
 
-  const stopLabel = isInsideBranch
-    ? 'Would skip the rest of this branch'
-    : 'Would stop here'
+  // IMPORTANT: inside an If branch, the pipe skips only the rest of the branch
+  // and runs the steps after it.
+  const isInsideBranch = isStepInsideIfThenBlock(...blockArgs)
+
+  const stopLabel = getStopLabel(
+    isInsideBranch,
+    isStepInsideForEachBody(...blockArgs),
+  )
 
   return (
     <GuidingMessage
