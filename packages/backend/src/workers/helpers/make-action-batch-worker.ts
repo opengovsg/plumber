@@ -492,7 +492,7 @@ const failBatch = async (
     await recordFailureSafely(failedJob)
   }
 
-  return handleFailedStepAndThrow({
+  return await handleFailedStepAndThrow({
     errorDetails,
     executionError: runBatchError,
     context: {
