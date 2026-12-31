@@ -20,15 +20,11 @@ const dataOutSchema = z.object({ data: z.unknown() })
 
 const responseFieldsSchema = z.record(z.string(), z.unknown())
 
-// IMPORTANT: a URL's query string and user info can hold secrets, so the
+// IMPORTANT: a URL's path, query string and user info can hold secrets, so the
 // message must never show them.
-const getSafeUrl = (rawUrl: string): string | null => {
+const getHost = (url: string): string | null => {
   try {
-    const { host, pathname: rawPathname } = new URL(rawUrl)
-    // The backend's HTTP client sends only one leading slash.
-    const pathname = rawPathname.replace(/^\/+/, '/')
-
-    return pathname === '/' ? host : `${host}${pathname}`
+    return new URL(url).host || null
   } catch {
     return null
   }
@@ -56,14 +52,14 @@ const HttpRequestMessage = ({
     return null
   }
 
-  const url = getSafeUrl(dataIn.data.url)
+  const host = getHost(dataIn.data.url)
 
   return (
     <GuidingMessage>
       Plumber sent a test {dataIn.data.method} request to{' '}
-      {url ? (
+      {host ? (
         <MessageValue>
-          {truncateConditionLabel(url, MAX_VALUE_LENGTH)}
+          {truncateConditionLabel(host, MAX_VALUE_LENGTH)}
         </MessageValue>
       ) : (
         'your API'

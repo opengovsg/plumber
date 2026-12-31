@@ -33,16 +33,15 @@ const renderMessage = (
 
 describe('Custom API check step message', () => {
   it.each([
-    ['https://api.example.gov.sg/claims', 'api.example.gov.sg/claims'],
+    ['https://api.example.gov.sg/claims', 'api.example.gov.sg'],
     ['https://api.example.gov.sg', 'api.example.gov.sg'],
+    ['https://hooks.example.com/incoming/secret', 'hooks.example.com'],
     [
       'https://user:secret@api.example.gov.sg:8443/claims?key=secret#secret',
-      'api.example.gov.sg:8443/claims',
+      'api.example.gov.sg:8443',
     ],
-    ['https://example.com//claims//1', 'example.com/claims//1'],
-    ['https://example.com//', 'example.com'],
     ['not a url?key=secret', 'your API'],
-  ])('shows only the host and path of %s', (url, shown) => {
+  ])('shows only the host of %s', (url, shown) => {
     expect(
       renderMessage({ method: 'POST', url }, { data: { id: 1, b: 2 } }),
     ).toBe(
@@ -61,7 +60,7 @@ describe('Custom API check step message', () => {
     expect(
       renderMessage({ method: 'GET', url: 'https://example.com/a' }, { data }),
     ).toBe(
-      `Plumber sent a test GET request to example.com/a and received ${text} from the API.`,
+      `Plumber sent a test GET request to example.com and received ${text} from the API.`,
     )
   })
 
