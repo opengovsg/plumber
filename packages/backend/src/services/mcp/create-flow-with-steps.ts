@@ -23,6 +23,7 @@ import {
   validateExecutionPathRules,
 } from '@/graphql/mutations/ai/schemas/actions.zod'
 import { generateSchema } from '@/graphql/mutations/ai/schemas/schema-generator'
+import { fillFlowOwnerEmailDefaults } from '@/helpers/flow-owner-email-defaults'
 import { getStepVersion } from '@/helpers/get-step-version'
 import { getAllLdFlags, getRestrictedAppKeys } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
@@ -350,6 +351,17 @@ export const createFlowWithStepsService = async ({
     key: step.key ?? null,
   }))
 
+  const stepParameters = await Promise.all(
+    stepsToInsert.map((step) =>
+      fillFlowOwnerEmailDefaults({
+        appKey: step.appKey,
+        key: step.key ?? undefined,
+        parameters: (step.parameters ?? {}) as IJSONObject,
+        getFlowOwnerEmail: async () => user.email,
+      }),
+    ),
+  )
+
   const flow = await Flow.transaction(async (trx) => {
     const createdFlow = await Flow.query(trx).insertAndFetch({
       userId: user.id,
@@ -363,7 +375,7 @@ export const createFlowWithStepsService = async ({
     let ifThenCount = 0
 
     const insertedSteps = await createdFlow.$relatedQuery('steps', trx).insert(
-      stepsToInsert.map((step) => {
+      stepsToInsert.map((step, index) => {
         let defaults: Record<string, unknown> = {}
 
         if (isIfThenInput(step)) {
@@ -378,7 +390,7 @@ export const createFlowWithStepsService = async ({
           config: createStepAiBuilderConfig(traceId, 'create_pipe'),
           parameters: {
             ...defaults,
-            ...step.parameters,
+            ...stepParameters[index],
           } as IJSONObject,
           position: step.position,
           updatedBy: user.id,

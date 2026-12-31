@@ -97,12 +97,27 @@ export const withDefaultParameters = (
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
+  flowOwnerEmail?: string,
 ): IStep => {
   const defaultParameters: IJSONObject = {}
   const overrideParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
+      // Saved steps store an empty string, so this also fills blanks.
+      if (arg.defaultsToFlowOwnerEmail) {
+        const savedValue = step.parameters[arg.key]
+
+        if (
+          flowOwnerEmail &&
+          (typeof savedValue !== 'string' || savedValue.trim() === '')
+        ) {
+          overrideParameters[arg.key] = flowOwnerEmail
+        }
+
+        continue
+      }
+
       // Skip fields hidden behind a not-yet-active input flag: seeding their
       // default here would make the form report a value the user never saw
       // and the backend never received, desyncing it from `dataIn`.
