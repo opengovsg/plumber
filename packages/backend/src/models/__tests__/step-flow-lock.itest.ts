@@ -35,16 +35,15 @@ async function waitUntil(
   throw new Error(`Timed out waiting for ${description}`)
 }
 
-async function waitForLockWaiters(count: number): Promise<void> {
+const waitForLockWaiters = async (count: number): Promise<void> => {
   await waitUntil(
     async () => (await countLockWaiters()) >= count,
     `${count} lock waiters`,
   )
 }
 
-function settle<T>(promise: Promise<T>): Promise<T | Error> {
-  return promise.catch((error: Error) => error)
-}
+const settle = <T>(promise: Promise<T>): Promise<T | Error> =>
+  promise.catch((error: Error) => error)
 
 type Launch = <T>(promise: Promise<T>) => Promise<T | Error>
 
@@ -52,10 +51,10 @@ type Launch = <T>(promise: Promise<T>) => Promise<T | Error>
  * Always ends `trx` and awaits the launched work, so a failed assertion cannot
  * leave locks held for later tests and the shared teardown.
  */
-async function holding(
+const holding = async (
   trx: Transaction,
   body: (launch: Launch) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   const launched: Promise<unknown>[] = []
   const launch: Launch = (promise) => {
     const settled = settle(promise)
@@ -113,7 +112,7 @@ describe('step writes lock the flow row', () => {
     ])
   })
 
-  async function publish(): Promise<Flow> {
+  const publish = async (): Promise<Flow> => {
     const flow = await Flow.query().findById(flowId).throwIfNotFound()
     flow.steps = await flow.$relatedQuery('steps').orderBy('position')
     return updateFlowStatusService({
