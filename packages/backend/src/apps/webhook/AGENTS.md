@@ -38,7 +38,8 @@ The `catchRawWebhook` trigger starts a pipe when Plumber receives an HTTP reques
 
 ### Limits
 
-- Methods: GET, POST, PUT and PATCH (`routes/webhooks.ts`).
+- Methods: GET, POST, PUT and PATCH (`routes/webhooks.ts`). Express also routes HEAD to the GET handler.
+- Every method, HEAD included, starts a run. HEAD is not a safe health check.
 - Body by `Content-Type`. The parsers in `app.ts` and `routes/webhooks.ts` run before the handler. A probe against the real router confirmed each row.
 
 | `Content-Type` | Output |
