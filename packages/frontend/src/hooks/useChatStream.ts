@@ -23,7 +23,10 @@ import {
   isSilentStreamPhase,
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
-import { getChatToastMessage } from '@/pages/AiBuilder/helpers/getChatToastMessage'
+import {
+  AI_CHAT_CHALLENGED_TOAST_MESSAGE,
+  getChatToastMessage,
+} from '@/pages/AiBuilder/helpers/getChatToastMessage'
 
 export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
@@ -207,6 +210,8 @@ export const useChatStream = (options: UseChatStreamOptions) => {
 
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
 
+  const challengedToastIdRef = useRef<ReturnType<typeof toast>>()
+
   const {
     messages: aiMessages,
     sendMessage,
@@ -219,7 +224,17 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       api: '/api/chat',
       credentials: 'include',
       fetch: async (input, init) => {
+        if (challengedToastIdRef.current !== undefined) {
+          toast.close(challengedToastIdRef.current)
+          challengedToastIdRef.current = undefined
+        }
+
         const response = await fetch(input, init)
+
+        // https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
+        if (response.headers.get('cf-mitigated') === 'challenge') {
+          throw new Error(AI_CHAT_CHALLENGED_TOAST_MESSAGE)
+        }
 
         // REST chat bypasses Apollo's error link, so an expired session would
         // otherwise surface as a raw "Not Authorised!" error toast.
@@ -309,13 +324,20 @@ export const useChatStream = (options: UseChatStreamOptions) => {
         return
       }
 
-      toast({
+      const isChallenged = title === AI_CHAT_CHALLENGED_TOAST_MESSAGE
+
+      const toastId = toast({
         title,
         status: 'error',
-        duration: 5000,
+        // The user follows these steps in another tab, so keep them until the next send.
+        duration: isChallenged ? null : 5000,
         isClosable: true,
         position: 'top',
       })
+
+      if (isChallenged) {
+        challengedToastIdRef.current = toastId
+      }
     },
     onFinish: ({ messages, isAbort }) => {
       setIsLastTurnAborted(isAbort)
