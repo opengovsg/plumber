@@ -27,6 +27,7 @@ import { useStartPipes } from '../pickerData'
 import { type PickerKind } from '../PickerPanel'
 import VisualCards from '../VisualCards'
 import ComposerDisclaimer from './ComposerDisclaimer'
+import { getFailedPrompt } from './helpers/getFailedPrompt'
 import MessageLimitBanner from './MessageLimitBanner'
 import PromptInput from './PromptInput'
 import ScrollButton from './ScrollButton'
@@ -39,6 +40,7 @@ interface ChatInterfaceProps {
   isWorking: boolean
   isStreaming: boolean
   isReadyForPreview: boolean
+  error: string | null
   sendMessage: (message: string) => void
   cancelStream: () => void
   resetChat: () => void
@@ -113,6 +115,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     isWorking,
     isStreaming,
     isReadyForPreview,
+    error,
     sendMessage,
     cancelStream,
     resetChat,
@@ -177,6 +180,16 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   const pickerCopy = openPicker ? PICKER_COPY[openPicker] : null
 
   const lastMessage = messages.at(-1)
+
+  // Held here because the start page and the chat mount separate composers.
+  const [typedPrompt, setTypedPrompt] = useState<string | null>(null)
+
+  const failedPrompt = getFailedPrompt({
+    error,
+    isStreaming,
+    lastMessage,
+    typedPrompt,
+  })
 
   const activeClarification =
     lastMessage && !lastMessage.isUser && !isStreaming
@@ -442,6 +455,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
             >
               <PromptInput
                 sendMessage={sendMessage}
+                onTypedSend={setTypedPrompt}
                 isStreaming={isStreaming}
                 cancelStream={cancelStream}
                 // A form already picked shows as a chip, and the plus has nothing to add.
@@ -540,6 +554,8 @@ export default function ChatInterface(props: ChatInterfaceProps) {
               ) : (
                 <PromptInput
                   sendMessage={sendMessage}
+                  onTypedSend={setTypedPrompt}
+                  failedPrompt={failedPrompt}
                   isStreaming={isStreaming}
                   cancelStream={cancelStream}
                   large

@@ -43,6 +43,16 @@ describe(getChatToastMessage, () => {
     )
   })
 
+  it.each([
+    '<!DOCTYPE html><html><head><title>502 Bad Gateway</title></head></html>',
+    '\n  <html><body>Bad gateway</body></html>',
+    '<!-- error page --><html></html>',
+  ])('falls back to the generic message for the HTML body %j', (body) => {
+    expect(getChatToastMessage(new Error(body))).toBe(
+      AI_CHAT_GENERIC_TOAST_MESSAGE,
+    )
+  })
+
   it('passes through already-sanitized stream error messages', () => {
     expect(
       getChatToastMessage(
