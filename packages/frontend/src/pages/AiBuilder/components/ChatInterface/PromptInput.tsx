@@ -46,6 +46,10 @@ interface PromptInputProps {
   placeholder?: string
   initialValue?: string
   sendMessage: (message: string) => void
+  /** Called only for text the user typed, not for picker answers. */
+  onTypedSend?: (message: string) => void
+  /** A typed message that got no reply, put back so the user can send it again. */
+  failedPrompt?: string | null
   cancelStream: () => void
   clarification?: ClarificationQuestion[]
   dynamicPicker?: DynamicPickerPart['data']
@@ -120,6 +124,8 @@ export default function PromptInput({
   placeholder = 'Send a message',
   initialValue = '',
   sendMessage,
+  onTypedSend,
+  failedPrompt = null,
   cancelStream,
   clarification,
   dynamicPicker,
@@ -152,6 +158,7 @@ export default function PromptInput({
 
   const doSend = () => {
     posthog.capture('ai_builder:message_sent')
+    onTypedSend?.(input)
     sendMessage(input)
     setInput('')
     setSelectedAnswers({})
@@ -208,6 +215,20 @@ export default function PromptInput({
     }
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (failedPrompt !== null) {
+      // Keeps anything the user typed while the request was running.
+      setInput((current) => current || failedPrompt)
+    }
+  }, [failedPrompt])
+
+  // The restored text is set from code, so it fires no input event to resize on.
+  useEffect(() => {
+    if (failedPrompt !== null && input === failedPrompt) {
+      handleResize()
+    }
+  }, [failedPrompt, input])
 
   const shownPlaceholder = isStreaming ? STREAMING_PLACEHOLDER : placeholder
 

@@ -61,6 +61,7 @@ const AiBuilderContent = () => {
     isWorking,
     isStreaming,
     isReady: isReadyForPreview,
+    error,
     sendMessage,
     cancelStream,
     resetChat,
@@ -451,6 +452,7 @@ const AiBuilderContent = () => {
               isWorking={isWorking}
               isStreaming={isStreaming}
               isReadyForPreview={isReadyForPreview}
+              error={error}
               sendMessage={sendMessage}
               cancelStream={cancelStream}
               resetChat={resetChat}
